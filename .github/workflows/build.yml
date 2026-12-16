@@ -23,15 +23,19 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Dar permisos a Gradle
-        run: chmod +x gradlew
+      - name: Instalar Gradle 9.6.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
 
       - name: Compilar Creeper Client
-        run: ./gradlew build --no-daemon
+        run: gradle build --no-daemon
 
-      - name: Guardar archivo JAR
+      - name: Guardar JAR
         uses: actions/upload-artifact@v4
         with:
           name: creeper-client-0.4.0
-          path: build/libs/*.jar
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
           if-no-files-found: error
