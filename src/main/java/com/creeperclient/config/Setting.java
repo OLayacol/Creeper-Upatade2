@@ -1,3 +1,4 @@
+
 package com.creeperclient.config;
 
 import com.google.gson.JsonElement;
@@ -60,8 +61,9 @@ public abstract class Setting<T> {
 
         @Override
         public void fromJson(JsonElement e) {
-            if (e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isBoolean()) {
-                value = e.getAsBoolean();
+            if (e != null && e.isJsonPrimitive()
+                    && e.getAsJsonPrimitive().isBoolean()) {
+                set(e.getAsBoolean());
             }
         }
     }
@@ -76,7 +78,7 @@ public abstract class Setting<T> {
         public Int(String key, String label, int def, int min, int max, int step, String suffix) {
             super(key, label, def);
             this.min = min;
-            this.max = max;
+            this.max = Math.max(min, max);
             this.step = Math.max(1, step);
             this.suffix = suffix;
             this.value = sanitize(def);
@@ -84,6 +86,7 @@ public abstract class Setting<T> {
 
         @Override
         protected Integer sanitize(Integer v) {
+            if (v == null) return min;
             int clamped = Math.max(min, Math.min(max, v));
             int snapped = min + Math.round((clamped - min) / (float) step) * step;
             return Math.max(min, Math.min(max, snapped));
@@ -104,8 +107,9 @@ public abstract class Setting<T> {
 
         @Override
         public void fromJson(JsonElement e) {
-            if (e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber()) {
-                value = sanitize(e.getAsInt());
+            if (e != null && e.isJsonPrimitive()
+                    && e.getAsJsonPrimitive().isNumber()) {
+                set(e.getAsInt());
             }
         }
     }
@@ -117,7 +121,6 @@ public abstract class Setting<T> {
                 0xFFFFAA00, 0xFFFF5555, 0xFFFF55FF, 0xFF55FFFF, 0xFFAAAAAA
         };
 
-        /** Grises oscuros y verdes profundos para fondos de HUD (se dibujan siempre translucidos). */
         public static final int[] DARK_PALETTE = {
                 0xFF1B1F1C, 0xFF262626, 0xFF3A3A3A, 0xFF5A5A5A,
                 0xFF0F2A17, 0xFF1D4A2B, 0xFF1D2B33
@@ -131,12 +134,11 @@ public abstract class Setting<T> {
 
         public Color(String key, String label, int argb, int[] palette) {
             super(key, label, argb);
-            this.palette = palette;
+            this.palette = palette == null ? PALETTE : palette.clone();
         }
 
-        /** Colores que ofrece el menu para este ajuste. */
         public int[] palette() {
-            return palette;
+            return palette.clone();
         }
 
         @Override
@@ -146,8 +148,9 @@ public abstract class Setting<T> {
 
         @Override
         public void fromJson(JsonElement e) {
-            if (e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber()) {
-                value = e.getAsInt() | 0xFF000000;
+            if (e != null && e.isJsonPrimitive()
+                    && e.getAsJsonPrimitive().isNumber()) {
+                set(e.getAsInt() | 0xFF000000);
             }
         }
     }
@@ -158,11 +161,19 @@ public abstract class Setting<T> {
 
         public Choice(String key, String label, int def, String... options) {
             super(key, label, def);
-            this.options = options;
+
+            if (options == null || options.length == 0) {
+                throw new IllegalArgumentException(
+                        "Choice necesita al menos una opcion");
+            }
+
+            this.options = options.clone();
+            this.value = sanitize(def);
         }
 
         @Override
         protected Integer sanitize(Integer v) {
+            if (v == null) return 0;
             return Math.floorMod(v, options.length);
         }
 
@@ -181,8 +192,9 @@ public abstract class Setting<T> {
 
         @Override
         public void fromJson(JsonElement e) {
-            if (e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber()) {
-                value = sanitize(e.getAsInt());
+            if (e != null && e.isJsonPrimitive()
+                    && e.getAsJsonPrimitive().isNumber()) {
+                set(e.getAsInt());
             }
         }
     }
